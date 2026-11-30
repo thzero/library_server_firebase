@@ -120,6 +120,49 @@ describe('verifyToken', () => {
 	});
 });
 
+describe('the token cache time', () => {
+	const lookupsFor = async (configAuth, calls) => {
+		let lookups = 0;
+		const { service } = newService({
+			async fetchByExternalId() { lookups++; return existing; },
+			async update() { throw new Error('must not be called'); }
+		});
+		inject(service, '_config', { get: () => configAuth });
+		for (let i = 0; i < calls; i++)
+			await service.verifyToken('cid', 'token');
+		service._cacheTokensSweepStop();
+		return { lookups, service };
+	};
+
+	it('verifies every request when auth.cacheTtl is 0', async () => {
+		const { lookups, service } = await lookupsFor({ claims: { useDefault: false }, cacheTtl: 0 }, 3);
+		assert.equal(lookups, 3);
+		assert.equal(service._cacheTokens.size, 0);
+	});
+
+	it('uses auth.cacheTtl when set', async () => {
+		const { service } = await lookupsFor({ claims: { useDefault: false }, cacheTtl: 1000 }, 1);
+		const entry = service._cacheTokens.get('token');
+		const remaining = entry.expiresAt - LibraryMomentUtility.getTimestamp();
+		assert.ok((remaining > 0) && (remaining <= 1000), `remaining ${remaining}`);
+	});
+
+	it('falls back to five minutes for a missing or invalid value', async () => {
+		for (const cacheTtl of [ undefined, -1, 'soon' ]) {
+			const { service } = await lookupsFor({ claims: { useDefault: false }, cacheTtl }, 1);
+			assert.equal(service._cacheTokensTtlMs(), 5 * 60 * 1000);
+		}
+	});
+
+	it('invalidateAll empties the cache', async () => {
+		const { lookups, service } = await lookupsFor({ claims: { useDefault: false } }, 2);
+		assert.equal(lookups, 1);
+		service.invalidateAll();
+		assert.equal(service._cacheTokens.size, 0);
+		assert.equal(service._cacheTokensByUid.size, 0);
+	});
+});
+
 describe('the token cache', () => {
 	const TTL = 5 * 60 * 1000;
 

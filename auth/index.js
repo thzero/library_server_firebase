@@ -28,6 +28,7 @@ class FirebaseAuthAdminService extends Service {
 		this._cacheTokensMax = 10000;
 		this._cacheTokensPending = new Map();
 		this._cacheTokensSweepHandle = null;
+		this._cacheTokensTtl = null;
 		this._cacheTokensTtlDefault = 5 * 60 * 1000;
 
 		this._serviceUsers = null;
@@ -95,6 +96,11 @@ class FirebaseAuthAdminService extends Service {
 		}
 
 		return null
+	}
+
+	invalidateAll() {
+		this._cacheTokens.clear();
+		this._cacheTokensByUid.clear();
 	}
 
 	invalidateUser(uid) {
@@ -193,7 +199,7 @@ class FirebaseAuthAdminService extends Service {
 
 	_cacheTokensSet(token, results, uid, expiresAtToken) {
 		const now = LibraryMomentUtility.getTimestamp();
-		let expiresAt = now + this._cacheTokensTtlDefault;
+		let expiresAt = now + this._cacheTokensTtlMs();
 		if (Number.isFinite(expiresAtToken) && (expiresAtToken < expiresAt))
 			expiresAt = expiresAtToken;
 		if (expiresAt <= now)
@@ -231,13 +237,23 @@ class FirebaseAuthAdminService extends Service {
 			this._cacheTokensSweepStop();
 	}
 
+	_cacheTokensTtlMs() {
+		if (this._cacheTokensTtl !== null)
+			return this._cacheTokensTtl;
+
+		const configAuth = this._config ? (this._config.get('auth', null) ?? {}) : {};
+		const ttl = configAuth.cacheTtl;
+		this._cacheTokensTtl = (Number.isFinite(ttl) && (ttl >= 0)) ? ttl : this._cacheTokensTtlDefault;
+		return this._cacheTokensTtl;
+	}
+
 	_cacheTokensSweepStart() {
 		if (this._cacheTokensSweepHandle)
 			return;
 
 		this._cacheTokensSweepHandle = setInterval(() => {
 			this._cacheTokensSweep();
-		}, this._cacheTokensTtlDefault);
+		}, this._cacheTokensTtlMs());
 		// Must not hold the process open on its own.
 		if (this._cacheTokensSweepHandle.unref)
 			this._cacheTokensSweepHandle.unref();

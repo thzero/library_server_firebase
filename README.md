@@ -48,7 +48,7 @@ npm install @thzero/library_server_firebase
 | `setClaims(correlationId, uid, claims, replace)` | Sets custom claims. Merges into the existing claims unless `replace` is true. |
 | `_defaultClaims()` | **Abstract.** Throws `NotImplementedError`. Override to supply the claims a user gets when `auth.claims.useDefault` is on. |
 
-**Token cache.** Verified tokens are cached for five minutes (`_cacheTokensTtlDefault`), because Firebase ID tokens are valid for an hour and verifying on every request is wasteful. A stale entry is evicted and re-verified. The cache is per process and per instance.
+**Token cache.** Verified tokens are cached for five minutes by default, because Firebase ID tokens are valid for an hour and verifying on every request is wasteful. Set `auth.cacheTtl` (milliseconds) to change it; `0` verifies every request. A stale entry is evicted and re-verified. The cache is per process and per instance, so a user disabled or revoked elsewhere keeps access until their entry expires. `invalidateUser(uid)` drops one user's entries and `invalidateAll()` drops everything; `deleteUser` and `setClaims` already call `invalidateUser`.
 
 **Expiry.** An `auth/id-token-expired` from Firebase is rethrown as `TokenExpiredError` from `@thzero/library_server`, which the middleware turns into a distinct response so a client knows to refresh rather than re-authenticate.
 

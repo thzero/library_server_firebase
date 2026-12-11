@@ -1,11 +1,11 @@
 {
   "name": "@thzero/library_server_firebase",
   "type": "module",
-  "version": "0.19.9",
+  "version": "0.19.10",
   "version_major": 0,
   "version_minor": 19,
-  "version_patch": 9,
-  "version_date": "12/09/2026",
+  "version_patch": 10,
+  "version_date": "12/11/2026",
   "author": "thZero",
   "author_url": "https://www.thzero.com",
   "copyright": "2020-2026",
@@ -36,6 +36,6 @@
     "@thzero/library_server": "^0.19"
   },
   "devDependencies": {
-    "eslint": "^10.16.0"
+    "eslint": "^10.17.0"
   }
 }
